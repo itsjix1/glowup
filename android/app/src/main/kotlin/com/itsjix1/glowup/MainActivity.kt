@@ -1,4 +1,4 @@
-package com.example.glow_up
+package com.itsjix1.glowup
 
 import io.flutter.embedding.android.FlutterActivity
 
