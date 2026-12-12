@@ -1,8 +1,4 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
-
-import 'package:glow_up/core/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Habit groups. These are ids, never compared with translated text.
 abstract final class HabitGroups {
@@ -48,115 +44,59 @@ abstract final class GuideCategories {
 class Guide {
   final String id, category;
   final IconData icon;
-  final Color tint;
   final int seconds;
-  const Guide(this.id, this.icon, this.category, this.tint, this.seconds);
+  const Guide(this.id, this.icon, this.category, this.seconds);
 }
 
 const libraryGuides = <Guide>[
-  Guide(
-    'posture_reset',
-    Icons.accessibility_new,
-    GuideCategories.posture,
-    AppColors.accent,
-    180,
-  ),
-  Guide(
-    'neck_flow',
-    Icons.self_improvement,
-    GuideCategories.posture,
-    AppColors.peach,
-    240,
-  ),
-  Guide(
-    'desk_reset',
-    Icons.chair_alt_outlined,
-    GuideCategories.posture,
-    AppColors.accent,
-    120,
-  ),
-  Guide(
-    'balanced_skin_basic',
-    Icons.spa_outlined,
-    GuideCategories.skin,
-    AppColors.accent,
-    300,
-  ),
+  Guide('posture_reset', Icons.accessibility_new, GuideCategories.posture, 180),
+  Guide('neck_flow', Icons.self_improvement, GuideCategories.posture, 240),
+  Guide('desk_reset', Icons.chair_alt_outlined, GuideCategories.posture, 120),
+  Guide('balanced_skin_basic', Icons.spa_outlined, GuideCategories.skin, 300),
   Guide(
     'balanced_skin_flexible',
     Icons.spa_outlined,
     GuideCategories.skin,
-    AppColors.accent,
     300,
   ),
   Guide(
     'comfort_skin_basic',
     Icons.water_drop_outlined,
     GuideCategories.skin,
-    AppColors.peach,
     300,
   ),
   Guide(
     'comfort_skin_flexible',
     Icons.water_drop_outlined,
     GuideCategories.skin,
-    AppColors.peach,
     300,
   ),
   Guide(
     'starter_routine',
     Icons.check_circle_outline,
     GuideCategories.skin,
-    AppColors.accent,
     240,
   ),
   Guide(
     'everyday_grooming',
     Icons.face_retouching_natural,
     GuideCategories.grooming,
-    AppColors.peach,
     300,
   ),
-  Guide(
-    'hair_rhythm',
-    Icons.content_cut,
-    GuideCategories.hair,
-    AppColors.accent,
-    300,
-  ),
-  Guide(
-    'low_maintenance_cut',
-    Icons.content_cut,
-    GuideCategories.hair,
-    AppColors.peach,
-    240,
-  ),
+  Guide('hair_rhythm', Icons.content_cut, GuideCategories.hair, 300),
+  Guide('low_maintenance_cut', Icons.content_cut, GuideCategories.hair, 240),
   Guide(
     'facial_hair_brows',
     Icons.face_retouching_natural,
     GuideCategories.grooming,
-    AppColors.accent,
     240,
   ),
   Guide(
     'glasses_frames',
     Icons.remove_red_eye_outlined,
     GuideCategories.style,
-    AppColors.peach,
     180,
   ),
-  Guide(
-    'colors',
-    Icons.palette_outlined,
-    GuideCategories.style,
-    AppColors.accent,
-    180,
-  ),
-  Guide(
-    'personal_style',
-    Icons.checkroom_outlined,
-    GuideCategories.style,
-    AppColors.peach,
-    240,
-  ),
+  Guide('colors', Icons.palette_outlined, GuideCategories.style, 180),
+  Guide('personal_style', Icons.checkroom_outlined, GuideCategories.style, 240),
 ];

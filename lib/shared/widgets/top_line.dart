@@ -1,9 +1,6 @@
-// ignore_for_file: deprecated_member_use
+import 'package:material_ui/material_ui.dart';
 
-import 'package:flutter/material.dart';
-
-import 'package:glow_up/core/theme/app_theme.dart';
-import 'package:glow_up/shared/utils/locale_text.dart';
+import 'package:glow_up/shared/widgets/section_title.dart';
 
 class TopLine extends StatelessWidget {
   final String label, trailing;
@@ -11,18 +8,10 @@ class TopLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(
-        child: Text(
-          label,
-          style: TextStyle(
-            color: AppColors.muted,
-            fontSize: 10,
-            letterSpacing: trackingFor(context, 1.2),
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+      Expanded(child: SectionTitle(label)),
+      ExcludeSemantics(
+        child: Text(trailing, style: const TextStyle(fontSize: 16)),
       ),
-      Text(trailing, style: const TextStyle(fontSize: 16)),
     ],
   );
 }

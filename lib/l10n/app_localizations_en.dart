@@ -820,6 +820,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageArabic => 'العربية';
 
   @override
+  String get profileSoundsTitle => 'Sounds';
+
+  @override
+  String get profileSoundsSubtitle =>
+      'Soft sounds for checks and finished timers';
+
+  @override
   String get profilePhotosTitle => 'Photos stay on this device';
 
   @override

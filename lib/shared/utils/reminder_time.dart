@@ -1,6 +1,4 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The reminder is stored (and synced as `user_plans.reminder_time`) as the
 /// English Material time string, e.g. "8:00 AM" or "08:00", exactly as earlier

@@ -846,6 +846,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get languageArabic => 'العربية';
 
   @override
+  String get profileSoundsTitle => 'الأصوات';
+
+  @override
+  String get profileSoundsSubtitle => 'أصوات هادئة عند الإنجاز وانتهاء المؤقت';
+
+  @override
   String get profilePhotosTitle => 'الصور تبقى على هذا الجهاز';
 
   @override

@@ -1,30 +1,28 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:glow_up/core/theme/app_theme.dart';
+import 'package:glow_up/shared/widgets/app_card.dart';
 
 class InfoCard extends StatelessWidget {
   final IconData icon;
   final String title, body;
+  final CardTone tone;
   const InfoCard({
     super.key,
     required this.icon,
     required this.title,
     required this.body,
+    this.tone = CardTone.surface,
   });
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.raised.withValues(alpha: .55),
-      borderRadius: BorderRadius.circular(20),
-    ),
+  Widget build(BuildContext context) => AppCard(
+    tone: tone,
+    padding: const EdgeInsets.all(AppSpace.md),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.accent, size: 20),
-        const SizedBox(width: 12),
+        IconBadge(icon: icon, size: 40),
+        const SizedBox(width: AppSpace.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,16 +30,16 @@ class InfoCard extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: AppSpace.xxs),
               Text(
                 body,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.muted,
+                  color: tone.foregroundMuted,
                   height: 1.5,
                 ),
               ),

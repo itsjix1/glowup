@@ -297,6 +297,8 @@
   "languageSystem": "System",
   "languageEnglish": "English",
   "languageArabic": "العربية",
+  "profileSoundsTitle": "Sounds",
+  "profileSoundsSubtitle": "Soft sounds for checks and finished timers",
   "profilePhotosTitle": "Photos stay on this device",
   "profilePhotosSubtitle": "Local storage controls",
   "profileSyncInfoTitle": "What syncs when you sign in",

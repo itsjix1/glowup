@@ -1,16 +1,16 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glow_up/app/app_language.dart';
 import 'package:glow_up/core/storage/local_store.dart';
+import 'package:glow_up/data/habits.dart';
 import 'package:glow_up/l10n/app_localizations.dart';
 import 'package:glow_up/main.dart';
+import 'package:glow_up/shared/l10n/content_text.dart';
 
 const _screen = Size(360, 690);
 const _textScale = 1.3;
@@ -62,14 +62,18 @@ Map<String, Object> _seed(String language) {
   };
 }
 
-Future<AppLocalizations> _pumpApp(WidgetTester tester, String language) async {
+Future<AppLocalizations> _pumpApp(
+  WidgetTester tester,
+  String language, {
+  Map<String, Object>? values,
+}) async {
   tester.view.physicalSize = _screen;
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.textScaleFactorTestValue = _textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-  SharedPreferences.setMockInitialValues(_seed(language));
+  SharedPreferences.setMockInitialValues(values ?? _seed(language));
   final store = LocalStore();
   final controller = LanguageController(
     store: store,
@@ -160,7 +164,7 @@ void main() {
         await _openTab(tester, 2);
         expect(find.text(l10n.libraryTitle), findsWidgets);
         await _scrollThrough(tester);
-        await tester.tap(find.byIcon(Icons.play_circle_outline).first);
+        await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text(l10n.guideTimerStart), findsOneWidget);
@@ -203,6 +207,93 @@ void main() {
 
         await _scrollAndTap(tester, find.byIcon(Icons.mail_outline).first);
         expect(find.text(l10n.accountLocalModeNote), findsOneWidget);
+
+        // With the keyboard open the sheet still fits, and the focused
+        // field is scrolled into view rather than covered.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final password = find.byType(TextField).last;
+        await tester.showKeyboard(password);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(password.hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('Sounds switch is shown, toggles and is saved', (
+        tester,
+      ) async {
+        final l10n = await _pumpApp(tester, language);
+        await _openTab(tester, 4);
+        expect(await LocalStore().loadSoundsEnabled(), isTrue);
+
+        await _scrollAndTap(tester, find.text(l10n.profileSoundsTitle));
+        expect(find.text(l10n.profileSoundsSubtitle), findsOneWidget);
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+        expect(await LocalStore().loadSoundsEnabled(), isFalse);
+
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+        expect(await LocalStore().loadSoundsEnabled(), isTrue);
+      });
+
+      testWidgets('a fresh install shows every page and empty state without '
+          'overflow', (tester) async {
+        final l10n = await _pumpApp(
+          tester,
+          language,
+          values: {'app_language': language},
+        );
+        await _scrollThrough(tester);
+        for (var tab = 1; tab < 5; tab++) {
+          await _openTab(tester, tab);
+          await _scrollThrough(tester);
+        }
+        await _openTab(tester, 3);
+        await tester.scrollUntilVisible(
+          find.text(l10n.journalEmptyTitle),
+          200,
+          scrollable: _verticalList.hitTestable().first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.journalEmptyTitle), findsOneWidget);
+      });
+
+      testWidgets('completing every daily habit with reduced motion', (
+        tester,
+      ) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final l10n = await _pumpApp(
+          tester,
+          language,
+          values: {'app_language': language},
+        );
+        for (final habit in dailyHabits) {
+          await _scrollAndTap(tester, find.text(l10n.habitTitle(habit.id)));
+        }
+        expect(
+          (await LocalStore().loadChecks()).containsAll(
+            dailyHabits.map((h) => h.id),
+          ),
+          isTrue,
+        );
+        tester
+            .state<ScrollableState>(_verticalList.hitTestable().first)
+            .position
+            .jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            l10n.todayHabitsDone(dailyHabits.length, dailyHabits.length),
+          ),
+          findsOneWidget,
+        );
       });
     });
   }

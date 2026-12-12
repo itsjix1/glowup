@@ -1,8 +1,6 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:glow_up/core/storage/local_store.dart';
 import 'package:glow_up/core/theme/app_theme.dart';
@@ -10,10 +8,12 @@ import 'package:glow_up/data/check_in_observations.dart';
 import 'package:glow_up/data/habits.dart';
 import 'package:glow_up/l10n/app_localizations.dart';
 import 'package:glow_up/shared/l10n/content_text.dart';
+import 'package:glow_up/shared/motion/motion.dart';
 import 'package:glow_up/shared/utils/date_labels.dart';
-import 'package:glow_up/shared/utils/locale_text.dart';
+import 'package:glow_up/shared/widgets/app_card.dart';
 import 'package:glow_up/shared/widgets/info_card.dart';
 import 'package:glow_up/shared/widgets/pill.dart';
+import 'package:glow_up/shared/widgets/section_title.dart';
 import 'package:glow_up/shared/widgets/top_line.dart';
 
 class ProgressPage extends StatefulWidget {
@@ -77,129 +77,121 @@ class _ProgressPageState extends State<ProgressPage> {
         .length;
     final latest = entries.isNotEmpty ? entries.first : null;
     final earlier = entries.length > 1 ? entries.last : null;
+    final textTheme = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.pageBottom,
+      ),
+      children: staggered(context, [
         TopLine(label: l10n.progressTopLine, trailing: l10n.progressTopSymbol),
-        const SizedBox(height: 22),
-        Text(
-          l10n.progressTitle,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.page),
+        Text(l10n.progressTitle, style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.xs),
         Text(
           l10n.progressSubtitle,
-          style: const TextStyle(color: AppColors.muted),
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.progressThisWeek,
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10,
-                    letterSpacing: trackingFor(context, 1.2),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 17),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final day in days)
-                      _Bar(
-                        day: narrowWeekday(day, locale),
-                        value:
-                            ((history[widget.store.dayKey(day)]?.length ?? 0) /
-                                    dailyHabits.length)
-                                .clamp(0.0, 1.0)
-                                .toDouble(),
-                        active:
-                            widget.store.dayKey(day) == widget.store.dayKey(),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.progressActiveDays(activeDays),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-              ],
-            ),
+        const SizedBox(height: AppSpace.lg),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionTitle(l10n.progressThisWeek),
+              const SizedBox(height: AppSpace.md),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final day in days)
+                    _Bar(
+                      day: narrowWeekday(day, locale),
+                      value:
+                          ((history[widget.store.dayKey(day)]?.length ?? 0) /
+                                  dailyHabits.length)
+                              .clamp(0.0, 1.0)
+                              .toDouble(),
+                      active: widget.store.dayKey(day) == widget.store.dayKey(),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.md),
+              Text(
+                l10n.progressActiveDays(activeDays),
+                style: textTheme.bodySmall,
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 18),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _MetricCard(
-                value: '$streak',
-                label: l10n.progressStreakLabel(streak),
-                icon: Icons.local_fire_department_outlined,
+        const SizedBox(height: AppSpace.sm),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _MetricCard(
+                  value: streak,
+                  label: l10n.progressStreakLabel(streak),
+                  icon: Icons.local_fire_department_outlined,
+                  tone: CardTone.peach,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _MetricCard(
-                value: '${entries.length}',
-                label: l10n.progressCheckInsLabel(entries.length),
-                icon: Icons.bookmark_border,
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: _MetricCard(
+                  value: entries.length,
+                  label: l10n.progressCheckInsLabel(entries.length),
+                  icon: Icons.bookmark_border,
+                  tone: CardTone.mint,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.lg),
         Row(
           children: [
             Expanded(
               child: Text(
                 l10n.progressJournalTitle,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: textTheme.titleLarge,
               ),
             ),
+            const SizedBox(width: AppSpace.xs),
             Pill(text: l10n.progressOnDevice),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          l10n.progressJournalNote,
-          style: const TextStyle(color: AppColors.muted, fontSize: 11),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.xs),
+        Text(l10n.progressJournalNote, style: textTheme.bodySmall),
+        const SizedBox(height: AppSpace.md),
         if (latest != null && earlier != null) ...[
-          InfoCard(
-            icon: Icons.compare_arrows,
+          _ComparisonCard(
+            earlier: earlier,
+            recent: latest,
             title: l10n.progressCompareTitle,
             body: l10n.progressCompareBody(
               shortDate(earlier.createdAt, locale),
               shortDate(latest.createdAt, locale),
             ),
           ),
-          const SizedBox(height: 10),
-          _ComparisonCard(earlier: earlier, recent: latest),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.lg),
         ],
         if (entries.isEmpty) const _EmptyJournal(),
-        ...entries.map(
-          (entry) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+        for (final entry in entries)
+          Padding(
+            key: ValueKey(entry.id),
+            padding: const EdgeInsets.only(bottom: AppSpace.xs),
             child: _JournalEntryCard(entry: entry),
           ),
-        ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.md),
         InfoCard(
           icon: Icons.lock_outline,
           title: l10n.progressPrivateTitle,
           body: l10n.progressPrivateBody,
         ),
-      ],
+      ]),
     );
   }
 }
@@ -213,29 +205,37 @@ class _Bar extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Container(
-        width: 25,
-        height: 90,
+        width: 26,
+        height: 96,
         alignment: Alignment.bottomCenter,
         decoration: BoxDecoration(
           color: AppColors.raised,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        child: FractionallySizedBox(
-          heightFactor: value,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value),
+          duration: Motion.of(context, Motion.slow),
+          curve: Motion.curve,
+          builder: (context, factor, bar) => FractionallySizedBox(
+            heightFactor: factor,
+            widthFactor: 1,
+            child: bar,
+          ),
           child: Container(
             decoration: BoxDecoration(
-              color: active ? AppColors.accent : AppColors.line,
-              borderRadius: BorderRadius.circular(9),
+              color: active ? AppColors.accent : AppColors.lavender,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           ),
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.xs),
       Text(
         day,
         style: TextStyle(
           color: active ? AppColors.accent : AppColors.muted,
-          fontSize: 10,
+          fontSize: 11,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
     ],
@@ -243,29 +243,41 @@ class _Bar extends StatelessWidget {
 }
 
 class _MetricCard extends StatelessWidget {
-  final String value, label;
+  final int value;
+  final String label;
   final IconData icon;
+  final CardTone tone;
   const _MetricCard({
     required this.value,
     required this.label,
     required this.icon,
+    required this.tone,
   });
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: AppColors.accent, size: 19),
-          const SizedBox(height: 9),
-          Text(value, style: Theme.of(context).textTheme.headlineSmall),
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 11),
+  Widget build(BuildContext context) => AppCard(
+    tone: tone,
+    padding: const EdgeInsets.all(AppSpace.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconBadge(icon: icon, size: 40),
+        const SizedBox(height: AppSpace.sm),
+        TweenAnimationBuilder<int>(
+          tween: IntTween(end: value),
+          duration: Motion.of(context, Motion.slow),
+          curve: Motion.curve,
+          builder: (context, shown, _) => Text(
+            '$shown',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(color: tone.foreground),
           ),
-        ],
-      ),
+        ),
+        Text(
+          label,
+          style: TextStyle(color: tone.foregroundMuted, fontSize: 12),
+        ),
+      ],
     ),
   );
 }
@@ -297,129 +309,119 @@ class _JournalEntryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dateLabel = shortDate(entry.createdAt, locale);
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpace.radius),
-        onTap: () => showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(dateLabel),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (entry.note.isNotEmpty) Text(entry.note),
-                  if (entry.observations.isNotEmpty) ...[
-                    if (entry.note.isNotEmpty) const SizedBox(height: 12),
-                    Text(
-                      l10n.journalObservationsTitle,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 8),
-                    for (final observation in entry.observations.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 9),
-                        child: Builder(
-                          builder: (context) {
-                            final (title, text) = _observationLines(
-                              l10n,
-                              observation.key,
-                              observation.value,
-                            );
-                            return Text(
-                              '$title\n$text',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                height: 1.4,
-                                color: AppColors.muted,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
-                  if (entry.note.isEmpty && entry.observations.isEmpty)
-                    Text(l10n.journalPhotoOnlySaved),
-                  const SizedBox(height: 10),
+    return AppCard(
+      radius: AppRadius.tile,
+      padding: const EdgeInsets.all(AppSpace.sm),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(dateLabel),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (entry.note.isNotEmpty) Text(entry.note),
+                if (entry.observations.isNotEmpty) ...[
+                  if (entry.note.isNotEmpty)
+                    const SizedBox(height: AppSpace.sm),
                   Text(
-                    l10n.journalDisclaimer,
+                    l10n.journalObservationsTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  for (final observation in entry.observations.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.xs),
+                      child: Builder(
+                        builder: (context) {
+                          final (title, text) = _observationLines(
+                            l10n,
+                            observation.key,
+                            observation.value,
+                          );
+                          return Text(
+                            '$title\n$text',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: AppColors.muted,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+                if (entry.note.isEmpty && entry.observations.isEmpty)
+                  Text(l10n.journalPhotoOnlySaved),
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  l10n.journalDisclaimer,
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.journalClose),
+            ),
+          ],
+        ),
+      ),
+      child: Row(
+        children: [
+          _LocalPhoto(
+            path: entry.frontPath ?? entry.sidePath,
+            width: 56,
+            height: 64,
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dateLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  entry.note.isEmpty ? l10n.journalPhotoCheckIn : entry.note,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+                if (entry.observations.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.xxs),
+                  Text(
+                    l10n.journalObservationCount(entry.observations.length),
                     style: const TextStyle(
+                      color: AppColors.accent,
                       fontSize: 11,
-                      color: AppColors.muted,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l10n.journalClose),
-              ),
-            ],
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Row(
-            children: [
-              _LocalPhoto(
-                path: entry.frontPath ?? entry.sidePath,
-                width: 54,
-                height: 60,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      dateLabel,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      entry.note.isEmpty
-                          ? l10n.journalPhotoCheckIn
-                          : entry.note,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                      ),
-                    ),
-                    if (entry.observations.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.journalObservationCount(entry.observations.length),
-                        style: const TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Pill(
-                  text: entry.frontPath == null && entry.sidePath == null
-                      ? l10n.journalKindNote
-                      : [
-                          if (entry.frontPath != null) l10n.journalKindFront,
-                          if (entry.sidePath != null) l10n.journalKindSide,
-                        ].join(' + '),
-                ),
-              ),
-            ],
+          const SizedBox(width: AppSpace.xs),
+          Flexible(
+            child: Pill(
+              text: entry.frontPath == null && entry.sidePath == null
+                  ? l10n.journalKindNote
+                  : [
+                      if (entry.frontPath != null) l10n.journalKindFront,
+                      if (entry.sidePath != null) l10n.journalKindSide,
+                    ].join(' + '),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -427,64 +429,90 @@ class _JournalEntryCard extends StatelessWidget {
 
 class _ComparisonCard extends StatelessWidget {
   final CheckInEntry earlier, recent;
-  const _ComparisonCard({required this.earlier, required this.recent});
+  final String title, body;
+  const _ComparisonCard({
+    required this.earlier,
+    required this.recent,
+    required this.title,
+    required this.body,
+  });
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  _LocalPhoto(
-                    path: earlier.frontPath ?? earlier.sidePath,
-                    width: double.infinity,
-                    height: 142,
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    shortDate(earlier.createdAt, locale),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.muted,
+    const tone = CardTone.cream;
+    Widget side(CheckInEntry entry) => Expanded(
+      child: Column(
+        children: [
+          _LocalPhoto(
+            path: entry.frontPath ?? entry.sidePath,
+            width: double.infinity,
+            height: 150,
+          ),
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            shortDate(entry.createdAt, locale),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: tone.foregroundMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+    return AppCard(
+      tone: tone,
+      padding: const EdgeInsets.all(AppSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const IconBadge(icon: Icons.compare_arrows, size: 40),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 9),
-              // arrow_forward mirrors automatically in right-to-left layouts.
-              child: Icon(
-                Icons.arrow_forward,
-                size: 18,
-                color: AppColors.accent,
-              ),
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  _LocalPhoto(
-                    path: recent.frontPath ?? recent.sidePath,
-                    width: double.infinity,
-                    height: 142,
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    shortDate(recent.createdAt, locale),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.muted,
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(
+                      body,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.5,
+                        color: tone.foregroundMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              side(earlier),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpace.xs),
+                // arrow_forward mirrors automatically in right-to-left layouts.
+                child: Icon(
+                  Icons.arrow_forward,
+                  size: 20,
+                  color: AppColors.accentDeep,
+                ),
+              ),
+              side(recent),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -500,7 +528,7 @@ class _LocalPhoto extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(13),
+    borderRadius: BorderRadius.circular(AppRadius.badge),
     child: SizedBox(
       width: width,
       height: height,
@@ -508,17 +536,23 @@ class _LocalPhoto extends StatelessWidget {
           ? Image.file(
               File(path!),
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _placeholder(),
+              errorBuilder: (context, _, _) => _placeholder(context),
             )
-          : _placeholder(),
+          : _placeholder(context),
     ),
   );
-  Widget _placeholder() => Container(
-    color: AppColors.raised,
-    child: const Center(
-      child: Icon(Icons.image_outlined, color: AppColors.muted),
-    ),
-  );
+  Widget _placeholder(BuildContext context) {
+    final pastel = ToneScope.of(context).isPastel;
+    return Container(
+      color: pastel ? AppColors.white : AppColors.raised,
+      child: Center(
+        child: Icon(
+          Icons.image_outlined,
+          color: pastel ? AppColors.onPastelMuted : AppColors.muted,
+        ),
+      ),
+    );
+  }
 }
 
 class _EmptyJournal extends StatelessWidget {

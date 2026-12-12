@@ -1449,6 +1449,18 @@ abstract class AppLocalizations {
   /// **'العربية'**
   String get languageArabic;
 
+  /// No description provided for @profileSoundsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get profileSoundsTitle;
+
+  /// No description provided for @profileSoundsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft sounds for checks and finished timers'**
+  String get profileSoundsSubtitle;
+
   /// No description provided for @profilePhotosTitle.
   ///
   /// In en, this message translates to:

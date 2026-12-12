@@ -57,6 +57,7 @@ class LocalStore {
   static const _syncRevisionKey = 'sync_revision';
   static const _syncOwnerKey = 'sync_owner_user_id';
   static const _languageKey = 'app_language';
+  static const _soundsKey = 'sounds_enabled';
 
   /// Values accepted by [saveLanguage]; anything else loads as 'system'.
   static const languageValues = <String>{'system', 'en', 'ar'};
@@ -210,6 +211,13 @@ class LocalStore {
       languageValues.contains(value) ? value : 'system',
     );
   }
+
+  /// Interface sounds on or off. On by default. Local only.
+  Future<bool> loadSoundsEnabled() async =>
+      (await SharedPreferences.getInstance()).getBool(_soundsKey) ?? true;
+
+  Future<void> saveSoundsEnabled(bool value) async =>
+      (await SharedPreferences.getInstance()).setBool(_soundsKey, value);
 
   Future<List<CheckInEntry>> loadEntries() async {
     final raw = (await SharedPreferences.getInstance()).getString(_entriesKey);

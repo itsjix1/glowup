@@ -1,19 +1,21 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:glow_up/core/feedback/sound_service.dart';
 import 'package:glow_up/core/storage/local_store.dart';
 import 'package:glow_up/core/theme/app_theme.dart';
 import 'package:glow_up/data/check_in_observations.dart';
 import 'package:glow_up/l10n/app_localizations.dart';
 import 'package:glow_up/shared/l10n/content_text.dart';
+import 'package:glow_up/shared/motion/motion.dart';
 import 'package:glow_up/shared/utils/locale_text.dart';
+import 'package:glow_up/shared/widgets/app_card.dart';
 import 'package:glow_up/shared/widgets/info_card.dart';
+import 'package:glow_up/shared/widgets/primary_button.dart';
 import 'package:glow_up/shared/widgets/section_title.dart';
 import 'package:glow_up/shared/widgets/top_line.dart';
 
@@ -33,31 +35,33 @@ class _ObservationField extends StatelessWidget {
     final selectedChoice = selected == null
         ? null
         : l10n.observationChoice(prompt.id, selected!);
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+    return AppCard(
+      radius: AppRadius.tile,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.md,
+        AppSpace.sm,
+        AppSpace.md,
+        AppSpace.xs,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(prompt.icon, color: AppColors.accent, size: 18),
-              const SizedBox(width: 9),
+              Icon(prompt.icon, color: AppColors.accent, size: 20),
+              const SizedBox(width: AppSpace.xs),
               Expanded(
                 child: Text(
                   l10n.observationTitle(prompt.id),
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: AppSpace.xxs),
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: selected,
@@ -66,9 +70,10 @@ class _ObservationField extends StatelessWidget {
                 l10n.observationHint,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
               ),
               dropdownColor: AppColors.raised,
+              borderRadius: BorderRadius.circular(AppRadius.input),
               items: prompt.choiceIds
                   .map(
                     (choiceId) => DropdownMenuItem(
@@ -77,7 +82,10 @@ class _ObservationField extends StatelessWidget {
                         l10n.observationChoice(prompt.id, choiceId).$1,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.text,
+                        ),
                       ),
                     ),
                   )
@@ -89,11 +97,11 @@ class _ObservationField extends StatelessWidget {
           ),
           if (selectedChoice != null)
             Padding(
-              padding: const EdgeInsets.only(top: 5),
+              padding: const EdgeInsets.only(bottom: AppSpace.xs),
               child: Text(
                 l10n.observationNextStep(selectedChoice.$2),
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   height: 1.4,
                   color: AppColors.muted,
                 ),
@@ -132,7 +140,6 @@ class _CheckInPageState extends State<CheckInPage> {
     final l10n = AppLocalizations.of(context);
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: AppColors.surface,
       builder: (context) => SafeArea(
         child: Wrap(
           children: [
@@ -221,6 +228,7 @@ class _CheckInPageState extends State<CheckInPage> {
       ),
     );
     if (!mounted) return;
+    AppFeedback.success();
     widget.onSaved();
     setState(() {
       saving = false;
@@ -237,51 +245,51 @@ class _CheckInPageState extends State<CheckInPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.pageBottom,
+      ),
+      children: staggered(context, [
         TopLine(label: l10n.checkInTopLine, trailing: '🔒'),
-        const SizedBox(height: 22),
-        Text(
-          l10n.checkInTitle,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.page),
+        Text(l10n.checkInTitle, style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.xs),
         Text(
           l10n.checkInSubtitle,
-          style: const TextStyle(color: AppColors.muted),
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpace.lg),
         _PhotoSlot(
           title: l10n.photoFrontTitle,
           subtitle: l10n.photoFrontSubtitle,
           path: front,
           onTap: () => choose(true),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.sm),
         _PhotoSlot(
           title: l10n.photoSideTitle,
           subtitle: l10n.photoSideSubtitle,
           path: side,
           onTap: () => choose(false),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.sm),
         InfoCard(
           icon: Icons.light_mode_outlined,
           title: l10n.checkInTipsTitle,
           body: l10n.checkInTipsBody,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         SectionTitle(l10n.checkInObservationsTitle),
-        const SizedBox(height: 8),
-        Text(
-          l10n.checkInObservationsIntro,
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
-        ),
-        const SizedBox(height: 9),
+        const SizedBox(height: AppSpace.xs),
+        Text(l10n.checkInObservationsIntro, style: textTheme.bodySmall),
+        const SizedBox(height: AppSpace.sm),
         ...observationPrompts.map(
           (prompt) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: AppSpace.xs),
             child: _ObservationField(
               prompt: prompt,
               selected: observations[prompt.id],
@@ -290,27 +298,28 @@ class _CheckInPageState extends State<CheckInPage> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.md),
         SectionTitle(l10n.checkInNotesTitle),
-        const SizedBox(height: 9),
+        const SizedBox(height: AppSpace.sm),
         TextField(
           controller: noteController,
           maxLines: 3,
           decoration: InputDecoration(hintText: l10n.checkInNotesHint),
         ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
+        const SizedBox(height: AppSpace.lg),
+        PrimaryButton(
           onPressed: saving ? null : saveEntry,
-          icon: const Icon(Icons.bookmark_add_outlined),
-          label: Text(saving ? l10n.checkInSaving : l10n.checkInSave),
+          feedback: false,
+          icon: Icons.bookmark_add_outlined,
+          label: saving ? l10n.checkInSaving : l10n.checkInSave,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.md),
         Text(
           l10n.checkInDisclaimer,
-          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          style: textTheme.bodySmall,
           textAlign: TextAlign.center,
         ),
-      ],
+      ]),
     );
   }
 }
@@ -326,44 +335,41 @@ class _PhotoSlot extends StatelessWidget {
     required this.onTap,
   });
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(AppSpace.md),
     onTap: onTap,
-    borderRadius: BorderRadius.circular(22),
-    child: Container(
-      // Grows only when large text needs more room than the usual 142.
-      constraints: const BoxConstraints(minHeight: 142),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.line),
-      ),
+    child: ConstrainedBox(
+      // Grows only when large text needs more room than the usual height.
+      constraints: const BoxConstraints(minHeight: 108),
       child: Row(
         children: [
-          Container(
-            width: 86,
-            height: 108,
-            decoration: BoxDecoration(
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.input),
+            child: Container(
+              width: 86,
+              height: 108,
               color: AppColors.raised,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: path == null
-                ? const Icon(Icons.add_a_photo_outlined, color: AppColors.muted)
-                : path != null && File(path!).existsSync()
-                ? Image.file(
-                    File(path!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.broken_image_outlined,
+              child: path == null
+                  ? const Icon(
+                      Icons.add_a_photo_outlined,
                       color: AppColors.muted,
+                    )
+                  : File(path!).existsSync()
+                  ? Image.file(
+                      File(path!),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.broken_image_outlined,
+                        color: AppColors.muted,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.check_circle_outline,
+                      color: AppColors.accent,
                     ),
-                  )
-                : const Icon(
-                    Icons.check_circle_outline,
-                    color: AppColors.accent,
-                  ),
+            ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,24 +381,24 @@ class _PhotoSlot extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 15,
+                    fontSize: 16,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: AppSpace.xxs),
                 Text(
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   AppLocalizations.of(context).photoAdd,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.accent,
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: trackingFor(context, 1),
                   ),

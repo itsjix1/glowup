@@ -1,14 +1,17 @@
-// ignore_for_file: deprecated_member_use
-
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:glow_up/core/feedback/sound_service.dart';
 import 'package:glow_up/core/theme/app_theme.dart';
 import 'package:glow_up/data/habits.dart';
 import 'package:glow_up/l10n/app_localizations.dart';
 import 'package:glow_up/shared/l10n/content_text.dart';
+import 'package:glow_up/shared/motion/motion.dart';
+import 'package:glow_up/shared/widgets/app_card.dart';
+import 'package:glow_up/shared/widgets/choice_pill.dart';
 import 'package:glow_up/shared/widgets/info_card.dart';
+import 'package:glow_up/shared/widgets/primary_button.dart';
 import 'package:glow_up/shared/widgets/top_line.dart';
 
 class LibraryPage extends StatefulWidget {
@@ -23,118 +26,131 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final guides = libraryGuides.where(
+      (g) => filter == GuideCategories.all || g.category == filter,
+    );
     return ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.pageBottom,
+      ),
+      children: staggered(context, [
         TopLine(label: l10n.libraryTopLine, trailing: '✦'),
-        const SizedBox(height: 22),
-        Text(
-          l10n.libraryTitle,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.page),
+        Text(l10n.libraryTitle, style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.xs),
         Text(
           l10n.librarySubtitle,
-          style: const TextStyle(color: AppColors.muted),
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.page),
         SizedBox(
           height:
-              38 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
-          child: ListView(
+              48 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+          child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            children: GuideCategories.filters
-                .map(
-                  (id) => Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      label: Text(l10n.guideCategory(id)),
-                      selected: filter == id,
-                      onSelected: (_) => setState(() => filter = id),
-                    ),
-                  ),
-                )
-                .toList(),
+            itemCount: GuideCategories.filters.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpace.xs),
+            itemBuilder: (context, i) {
+              final id = GuideCategories.filters[i];
+              return Center(
+                child: ChoicePill(
+                  label: l10n.guideCategory(id),
+                  selected: filter == id,
+                  onSelected: () {
+                    if (filter != id) AppFeedback.selection();
+                    setState(() => filter = id);
+                  },
+                ),
+              );
+            },
           ),
         ),
-        const SizedBox(height: 14),
-        ...libraryGuides
-            .where((g) => filter == GuideCategories.all || g.category == filter)
-            .map(
-              (g) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _GuideTile(guide: g),
-              ),
-            ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.md),
+        for (final g in guides)
+          Padding(
+            key: ValueKey(g.id),
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: _GuideTile(guide: g),
+          ),
+        const SizedBox(height: AppSpace.xs),
         InfoCard(
           icon: Icons.timer_outlined,
           title: l10n.libraryMoveTitle,
           body: l10n.libraryMoveBody,
         ),
-      ],
+      ]),
     );
   }
 }
+
+/// Pastel used for each library category.
+CardTone _toneFor(String category) => switch (category) {
+  GuideCategories.posture => CardTone.lavender,
+  GuideCategories.skin => CardTone.mint,
+  GuideCategories.grooming => CardTone.cream,
+  GuideCategories.hair => CardTone.peach,
+  _ => CardTone.lavender,
+};
 
 class _GuideTile extends StatelessWidget {
   final Guide guide;
   const _GuideTile({required this.guide});
   @override
   Widget build(BuildContext context) {
-    final (title, subtitle, _) = AppLocalizations.of(
-      context,
-    ).guideText(guide.id);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: guide.tint.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(guide.icon, color: guide.tint),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
+    final l10n = AppLocalizations.of(context);
+    final (title, subtitle, _) = l10n.guideText(guide.id);
+    final tone = _toneFor(guide.category);
+    void open() => showDialog<void>(
+      context: context,
+      builder: (context) => _GuideDialog(guide: guide),
+    );
+    return AppCard(
+      tone: tone,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.md,
+        AppSpace.md,
+        AppSpace.sm,
+        AppSpace.md,
+      ),
+      onTap: open,
+      child: Row(
+        children: [
+          IconBadge(icon: guide.icon),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: tone.foregroundMuted, fontSize: 12),
+                ),
+              ],
             ),
-            IconButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (context) => _GuideDialog(guide: guide),
-              ),
-              icon: const Icon(
-                Icons.play_circle_outline,
-                color: AppColors.accent,
-                size: 27,
-              ),
+          ),
+          const SizedBox(width: AppSpace.xs),
+          IconButton.filled(
+            onPressed: open,
+            tooltip: l10n.guideTimerStart,
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.onPastel,
+              foregroundColor: AppColors.white,
             ),
-          ],
-        ),
+            icon: const Icon(Icons.play_arrow_rounded),
+          ),
+        ],
       ),
     );
   }
@@ -173,6 +189,7 @@ class _GuideDialogState extends State<_GuideDialog> {
           seconds = 0;
           running = false;
         });
+        AppFeedback.success();
       } else {
         setState(() => seconds--);
       }
@@ -205,30 +222,65 @@ class _GuideDialogState extends State<_GuideDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(subtitle, style: const TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.md),
           Text(
             '• ${steps.replaceAll('. ', '\n• ')}',
-            style: const TextStyle(fontSize: 13, height: 1.5),
+            style: const TextStyle(fontSize: 14, height: 1.55),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.page),
           Center(
-            child: Text(
-              '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
-              textDirection: TextDirection.ltr,
-              style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
+            child: SizedBox.square(
+              dimension: 156,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(
+                      end: widget.guide.seconds == 0
+                          ? 0
+                          : seconds / widget.guide.seconds,
+                    ),
+                    duration: Motion.of(context, Motion.slow),
+                    curve: Motion.curve,
+                    builder: (context, value, _) => CircularProgressIndicator(
+                      value: value,
+                      strokeWidth: 8,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: AppColors.raised,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                  Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpace.md),
+                        child: Text(
+                          '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+          const SizedBox(height: AppSpace.md),
           Center(
-            child: TextButton.icon(
+            child: PrimaryButton(
               onPressed: startOrPause,
-              icon: Icon(running ? Icons.pause : Icons.play_arrow),
-              label: Text(
-                running
-                    ? l10n.guideTimerPause
-                    : seconds == 0
-                    ? l10n.guideTimerAgain
-                    : l10n.guideTimerStart,
-              ),
+              icon: running ? Icons.pause : Icons.play_arrow,
+              label: running
+                  ? l10n.guideTimerPause
+                  : seconds == 0
+                  ? l10n.guideTimerAgain
+                  : l10n.guideTimerStart,
             ),
           ),
           Center(

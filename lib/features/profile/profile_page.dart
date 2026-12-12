@@ -1,16 +1,18 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:glow_up/app/app_language.dart';
+import 'package:glow_up/core/feedback/sound_service.dart';
 import 'package:glow_up/core/storage/local_store.dart';
 import 'package:glow_up/core/supabase/supabase_sync_service.dart';
 import 'package:glow_up/core/theme/app_theme.dart';
 import 'package:glow_up/l10n/app_localizations.dart';
 import 'package:glow_up/shared/l10n/content_text.dart';
+import 'package:glow_up/shared/motion/motion.dart';
 import 'package:glow_up/shared/utils/reminder_time.dart';
+import 'package:glow_up/shared/widgets/app_card.dart';
 import 'package:glow_up/shared/widgets/info_card.dart';
 import 'package:glow_up/shared/widgets/pill.dart';
+import 'package:glow_up/shared/widgets/primary_button.dart';
 import 'package:glow_up/shared/widgets/section_title.dart';
 import 'package:glow_up/shared/widgets/top_line.dart';
 
@@ -45,6 +47,15 @@ class _ProfilePageState extends State<ProfilePage> {
         setState(() => reminder = value);
       }
     });
+    widget.store.loadSoundsEnabled().then((value) {
+      if (mounted) SoundService.instance.enabled.value = value;
+    });
+  }
+
+  void _setSounds(bool value) {
+    AppFeedback.selection();
+    SoundService.instance.enabled.value = value;
+    widget.store.saveSoundsEnabled(value);
   }
 
   void _accountChanged() {
@@ -92,9 +103,9 @@ class _ProfilePageState extends State<ProfilePage> {
               onPressed: () => Navigator.pop(context, false),
               child: Text(l10n.commonCancel),
             ),
-            FilledButton(
+            PrimaryButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.profileSignOut),
+              label: l10n.profileSignOut,
             ),
           ],
         ),
@@ -115,7 +126,7 @@ class _ProfilePageState extends State<ProfilePage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      useSafeArea: true,
       builder: (_) => _EmailAccountSheet(service: service),
     );
   }
@@ -124,7 +135,6 @@ class _ProfilePageState extends State<ProfilePage> {
     final controller = widget.languageController;
     final selected = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.surface,
       builder: (context) {
         final l10n = AppLocalizations.of(context);
         return SafeArea(
@@ -133,7 +143,12 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(22, 20, 22, 8),
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpace.lg,
+                  0,
+                  AppSpace.lg,
+                  AppSpace.xs,
+                ),
                 child: Text(
                   l10n.profileLanguageSheetTitle,
                   style: Theme.of(context).textTheme.titleMedium,
@@ -141,6 +156,9 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               for (final value in const ['system', 'en', 'ar'])
                 ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.lg,
+                  ),
                   title: Text(l10n.languageLabel(value)),
                   trailing: controller.value == value
                       ? const Icon(Icons.check, color: AppColors.accent)
@@ -158,67 +176,62 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    const accountTone = CardTone.lavender;
     return ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.pageBottom,
+      ),
+      children: staggered(context, [
         TopLine(label: l10n.profileTopLine, trailing: '⚙'),
-        const SizedBox(height: 22),
-        Text(
-          l10n.profileTitle,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.page),
+        Text(l10n.profileTitle, style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.xs),
         Text(
           l10n.profileSubtitle,
-          style: const TextStyle(color: AppColors.muted),
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.accentDeep,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(
-                    Icons.person_outline,
-                    color: AppColors.accent,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        signedInEmail == null
-                            ? l10n.profileLocalTitle
-                            : l10n.profileSignedInTitle,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+        const SizedBox(height: AppSpace.lg),
+        AppCard(
+          tone: accountTone,
+          onTap: _openAccount,
+          child: Row(
+            children: [
+              const IconBadge(icon: Icons.person_outline, size: 52),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      signedInEmail == null
+                          ? l10n.profileLocalTitle
+                          : l10n.profileSignedInTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        signedInEmail ?? l10n.profileNoAccount,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12,
-                        ),
+                    ),
+                    const SizedBox(height: AppSpace.xxs),
+                    Text(
+                      signedInEmail ?? l10n.profileNoAccount,
+                      style: TextStyle(
+                        color: accountTone.foregroundMuted,
+                        fontSize: 12,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                // chevron_right mirrors automatically in right-to-left layouts.
-                const Icon(Icons.chevron_right, color: AppColors.muted),
-              ],
-            ),
+              ),
+              // chevron_right mirrors automatically in right-to-left layouts.
+              const Icon(Icons.chevron_right),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.sm),
         _SettingsTile(
           icon: Icons.mail_outline,
           title: signedInEmail == null
@@ -229,21 +242,29 @@ class _ProfilePageState extends State<ProfilePage> {
               : l10n.profileSignOutSubtitle,
           onTap: _openAccount,
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            const Icon(Icons.cloud_outlined, size: 17, color: AppColors.muted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.profileAccountSync,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+        const SizedBox(height: AppSpace.sm),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.cloud_outlined,
+                size: 18,
+                color: AppColors.muted,
               ),
-            ),
-            Pill(text: l10n.syncStatusLabel(syncStatus)),
-          ],
+              const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: Text(
+                  l10n.profileAccountSync,
+                  style: textTheme.bodySmall,
+                ),
+              ),
+              const SizedBox(width: AppSpace.xs),
+              Pill(text: l10n.syncStatusLabel(syncStatus)),
+            ],
+          ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: AppSpace.sm),
         _SettingsTile(
           icon: Icons.notifications_none,
           title: l10n.profileReminderTitle,
@@ -266,7 +287,7 @@ class _ProfilePageState extends State<ProfilePage> {
             }
           },
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: AppSpace.xs),
         ValueListenableBuilder<String>(
           valueListenable: widget.languageController,
           builder: (context, language, _) => _SettingsTile(
@@ -276,50 +297,57 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: _chooseLanguage,
           ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: AppSpace.xs),
+        ValueListenableBuilder<bool>(
+          valueListenable: SoundService.instance.enabled,
+          builder: (context, on, _) => MergeSemantics(
+            child: _SettingsTile(
+              icon: on ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+              title: l10n.profileSoundsTitle,
+              subtitle: l10n.profileSoundsSubtitle,
+              onTap: () => _setSounds(!on),
+              trailing: Switch(value: on, onChanged: _setSounds),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.xs),
         _SettingsTile(
           icon: Icons.photo_library_outlined,
           title: l10n.profilePhotosTitle,
           subtitle: l10n.profilePhotosSubtitle,
           onTap: () => _showPrivacy(context),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.sm),
         InfoCard(
           icon: Icons.cloud_sync_outlined,
           title: l10n.profileSyncInfoTitle,
           body: l10n.profileSyncInfoBody,
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.lg),
         SectionTitle(l10n.profileAbout),
-        const SizedBox(height: 9),
+        const SizedBox(height: AppSpace.sm),
         InfoCard(
           icon: Icons.favorite_border,
           title: l10n.profileSelfCareTitle,
           body: l10n.profileSelfCareBody,
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              l10n.profileDisclaimer,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: 12,
-                height: 1.5,
-              ),
-            ),
+        const SizedBox(height: AppSpace.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpace.md),
+          child: Text(
+            l10n.profileDisclaimer,
+            style: textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.lg),
         Center(
           child: Text(
             l10n.profileFooter,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            style: textTheme.bodySmall,
           ),
         ),
-      ],
+      ]),
     );
   }
 }
@@ -407,10 +435,10 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
-          22,
-          24,
-          22,
-          MediaQuery.of(context).viewInsets.bottom + 26,
+          AppSpace.lg,
+          0,
+          AppSpace.lg,
+          MediaQuery.viewInsetsOf(context).bottom + AppSpace.lg,
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -423,12 +451,12 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                     : l10n.profileSignInEmail,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 l10n.accountIntro,
                 style: const TextStyle(color: AppColors.muted, height: 1.45),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.md),
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -438,7 +466,7 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                   prefixIcon: const Icon(Icons.mail_outline),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpace.sm),
               TextField(
                 controller: passwordController,
                 obscureText: true,
@@ -453,7 +481,7 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                 ),
               ),
               if (message != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   message!,
                   style: TextStyle(
@@ -464,7 +492,7 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                 ),
               ],
               if (widget.service == null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.sm),
                 Text(
                   l10n.accountLocalModeNote,
                   style: const TextStyle(
@@ -474,20 +502,18 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                   ),
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.md),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
+                child: PrimaryButton(
                   onPressed: submitting || widget.service == null
                       ? null
                       : submit,
-                  child: Text(
-                    submitting
-                        ? l10n.accountPleaseWait
-                        : creatingAccount
-                        ? l10n.accountCreateButton
-                        : l10n.accountSignInButton,
-                  ),
+                  label: submitting
+                      ? l10n.accountPleaseWait
+                      : creatingAccount
+                      ? l10n.accountCreateButton
+                      : l10n.accountSignInButton,
                 ),
               ),
               TextButton(
@@ -540,35 +566,45 @@ void _showPrivacy(BuildContext context) {
 class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title, subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// Shown instead of the chevron, for example a switch.
+  final Widget? trailing;
   const _SettingsTile({
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.onTap,
+    this.onTap,
+    this.trailing,
   });
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.surface,
-    borderRadius: BorderRadius.circular(18),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.tile),
+    ),
+    clipBehavior: Clip.antiAlias,
     child: ListTile(
       onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      leading: Icon(icon, color: AppColors.accent),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.sm,
+        AppSpace.xxs,
+        AppSpace.md,
+        AppSpace.xxs,
+      ),
+      leading: IconBadge(icon: icon, size: 40),
       title: Text(
         title,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(fontSize: 11, color: AppColors.muted),
+        style: const TextStyle(fontSize: 12, color: AppColors.muted),
       ),
       // chevron_right mirrors automatically in right-to-left layouts.
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: AppColors.muted,
-        size: 20,
-      ),
+      trailing:
+          trailing ??
+          const Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
     ),
   );
 }

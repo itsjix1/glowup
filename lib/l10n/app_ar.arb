@@ -237,6 +237,8 @@
   "languageSystem": "لغة الجهاز",
   "languageEnglish": "English",
   "languageArabic": "العربية",
+  "profileSoundsTitle": "الأصوات",
+  "profileSoundsSubtitle": "أصوات هادئة عند الإنجاز وانتهاء المؤقت",
   "profilePhotosTitle": "الصور تبقى على هذا الجهاز",
   "profilePhotosSubtitle": "إعدادات التخزين المحلي",
   "profileSyncInfoTitle": "ما الذي تتم مزامنته عند تسجيل الدخول",
