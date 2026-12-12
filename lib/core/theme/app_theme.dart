@@ -99,3 +99,33 @@ ThemeData buildAppTheme() {
     ),
   );
 }
+
+/// Arabic letters join, and any letter spacing (positive or negative) breaks
+/// those joins. Returns [theme] with letter spacing set to 0 on every text
+/// style, used when the interface is in Arabic.
+ThemeData withoutLetterSpacing(ThemeData theme) {
+  TextTheme zero(TextTheme t) => t.copyWith(
+    displayLarge: _zeroSpacing(t.displayLarge),
+    displayMedium: _zeroSpacing(t.displayMedium),
+    displaySmall: _zeroSpacing(t.displaySmall),
+    headlineLarge: _zeroSpacing(t.headlineLarge),
+    headlineMedium: _zeroSpacing(t.headlineMedium),
+    headlineSmall: _zeroSpacing(t.headlineSmall),
+    titleLarge: _zeroSpacing(t.titleLarge),
+    titleMedium: _zeroSpacing(t.titleMedium),
+    titleSmall: _zeroSpacing(t.titleSmall),
+    bodyLarge: _zeroSpacing(t.bodyLarge),
+    bodyMedium: _zeroSpacing(t.bodyMedium),
+    bodySmall: _zeroSpacing(t.bodySmall),
+    labelLarge: _zeroSpacing(t.labelLarge),
+    labelMedium: _zeroSpacing(t.labelMedium),
+    labelSmall: _zeroSpacing(t.labelSmall),
+  );
+  return theme.copyWith(
+    textTheme: zero(theme.textTheme),
+    primaryTextTheme: zero(theme.primaryTextTheme),
+  );
+}
+
+TextStyle _zeroSpacing(TextStyle? style) =>
+    (style ?? const TextStyle()).copyWith(letterSpacing: 0);

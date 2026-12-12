@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'plan_goals.dart';
+
 class CheckInEntry {
   final String id;
   final DateTime createdAt;
@@ -54,6 +56,10 @@ class LocalStore {
   static const _syncPendingKey = 'sync_pending';
   static const _syncRevisionKey = 'sync_revision';
   static const _syncOwnerKey = 'sync_owner_user_id';
+  static const _languageKey = 'app_language';
+
+  /// Values accepted by [saveLanguage]; anything else loads as 'system'.
+  static const languageValues = <String>{'system', 'en', 'ar'};
 
   static const _dailyHabitIds = <String>{
     'am_water',
@@ -175,24 +181,34 @@ class LocalStore {
     await _markPlanChanged(prefs);
   }
 
-  Future<String> loadGoal() async {
-    final value = (await SharedPreferences.getInstance()).getString(_goalKey);
-    if (value == null || value == 'Feel more energized') return 'Clearer skin';
-    const supported = {
-      'Clearer skin',
-      'Reduce morning puffiness',
-      'Better posture',
-      'Hair and style consistency',
-    };
-    return supported.contains(value) ? value : 'Clearer skin';
+  /// Returns the goal id (see [PlanGoals]). Values saved by older versions as
+  /// English labels are mapped to their id.
+  Future<String> loadGoal() async => PlanGoals.normalize(
+    (await SharedPreferences.getInstance()).getString(_goalKey),
+  );
+
+  Future<void> saveGoal(String goalId) async => _saveGoalAndMark(goalId);
+
+  Future<void> _saveGoalAndMark(String goalId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_goalKey, PlanGoals.normalize(goalId));
+    await _markPlanChanged(prefs);
   }
 
-  Future<void> saveGoal(String goal) async => _saveGoalAndMark(goal);
+  /// Interface language preference: 'system', 'en' or 'ar'. Local only.
+  Future<String> loadLanguage() async {
+    final value = (await SharedPreferences.getInstance()).getString(
+      _languageKey,
+    );
+    return languageValues.contains(value) ? value! : 'system';
+  }
 
-  Future<void> _saveGoalAndMark(String goal) async {
+  Future<void> saveLanguage(String value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_goalKey, goal);
-    await _markPlanChanged(prefs);
+    await prefs.setString(
+      _languageKey,
+      languageValues.contains(value) ? value : 'system',
+    );
   }
 
   Future<List<CheckInEntry>> loadEntries() async {
@@ -281,7 +297,8 @@ class LocalStore {
     return {
       'user_id': userId,
       'duration_days': prefs.getInt(_durationKey) ?? 30,
-      'goal': await loadGoal(),
+      // The cloud column keeps the legacy English value; see PlanGoals.
+      'goal': PlanGoals.toCloud(await loadGoal()),
       'streak_days': prefs.getInt(_streakKey) ?? 0,
       'reminder_time': prefs.getString(_reminderKey),
       'updated_at':
@@ -367,7 +384,7 @@ class LocalStore {
   ) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_durationKey, plan['duration_days'] as int);
-    await prefs.setString(_goalKey, plan['goal'] as String);
+    await prefs.setString(_goalKey, PlanGoals.normalize(plan['goal']));
     await prefs.setInt(_streakKey, plan['streak_days'] as int? ?? 0);
     final reminder = plan['reminder_time'] as String?;
     if (reminder == null) {

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../storage/local_store.dart';
+import '../storage/plan_goals.dart';
 
 enum SyncStatus { localOnly, syncing, synced, pending, accountConflict }
 
@@ -122,6 +123,9 @@ class SupabaseSyncService {
         (remoteLogs as List).cast<Map<String, dynamic>>(),
       );
       mergedPlan['streak_days'] = _streakFromLogs(mergedLogs);
+      // Accept both legacy English labels and goal ids from either side, and
+      // always write the value the user_plans CHECK constraint allows.
+      mergedPlan['goal'] = PlanGoals.toCloud(mergedPlan['goal']);
       mergedPlan['updated_at'] = DateTime.now().toUtc().toIso8601String();
 
       await client.from('user_plans').upsert(mergedPlan, onConflict: 'user_id');
