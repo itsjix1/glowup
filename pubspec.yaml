@@ -61,7 +61,7 @@ flutter_launcher_icons:
   ios: true
   image_path: assets/icon/app_icon.png
   remove_alpha_ios: true
-  adaptive_icon_background: '#CEC8C1'
+  adaptive_icon_background: '#D9D2CB'
   adaptive_icon_foreground: assets/icon/app_icon_foreground.png
 
 flutter_native_splash:
@@ -69,5 +69,5 @@ flutter_native_splash:
   android_12:
     color: '#2B2433'
     image: assets/icon/app_icon_foreground.png
-    icon_background_color: '#CEC8C1'
+    icon_background_color: '#D9D2CB'
   web: false
