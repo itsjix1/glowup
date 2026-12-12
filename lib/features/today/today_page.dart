@@ -80,7 +80,7 @@ class TodayPage extends StatelessWidget {
         AppSpace.pageBottom,
       ),
       children: staggered(context, [
-        TopLine(label: dateLabel, trailing: '☀️'),
+        TopLine(label: dateLabel, icon: Icons.wb_sunny_outlined),
         const SizedBox(height: AppSpace.page),
         Text(l10n.todayHeadline, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.xs),
@@ -100,16 +100,20 @@ class TodayPage extends StatelessWidget {
         const SizedBox(height: AppSpace.lg),
         SectionTitle(l10n.todayYourPlan),
         const SizedBox(height: AppSpace.sm),
-        Wrap(
-          spacing: AppSpace.xs,
-          runSpacing: AppSpace.xs,
+        // Three equal slots on one row at any width and text size.
+        Row(
           children: [
-            for (final days in [30, 60, 90])
-              ChoicePill(
-                label: l10n.planDurationDays(days),
-                selected: duration == days,
-                onSelected: () => onDurationChanged(days),
+            for (final days in [30, 60, 90]) ...[
+              if (days != 30) const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: ChoicePill(
+                  label: l10n.planDurationDays(days),
+                  selected: duration == days,
+                  expand: true,
+                  onSelected: () => onDurationChanged(days),
+                ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: AppSpace.sm),

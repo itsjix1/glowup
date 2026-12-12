@@ -15,9 +15,11 @@ import 'core/supabase/supabase_config.dart';
 import 'core/supabase/supabase_sync_service.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
+import 'shared/utils/date_labels.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  useWesternDigits();
   await SupabaseConfig.initialize();
   final store = LocalStore();
   final languageController = LanguageController(

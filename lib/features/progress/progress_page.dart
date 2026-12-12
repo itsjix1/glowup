@@ -15,6 +15,7 @@ import 'package:glow_up/shared/widgets/info_card.dart';
 import 'package:glow_up/shared/widgets/pill.dart';
 import 'package:glow_up/shared/widgets/section_title.dart';
 import 'package:glow_up/shared/widgets/top_line.dart';
+import 'package:glow_up/shared/widgets/user_text.dart';
 
 class ProgressPage extends StatefulWidget {
   final LocalStore store;
@@ -86,7 +87,8 @@ class _ProgressPageState extends State<ProgressPage> {
         AppSpace.pageBottom,
       ),
       children: staggered(context, [
-        TopLine(label: l10n.progressTopLine, trailing: l10n.progressTopSymbol),
+        // trending_up mirrors automatically in right-to-left layouts.
+        TopLine(label: l10n.progressTopLine, icon: Icons.trending_up),
         const SizedBox(height: AppSpace.page),
         Text(l10n.progressTitle, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.xs),
@@ -103,11 +105,10 @@ class _ProgressPageState extends State<ProgressPage> {
               const SizedBox(height: AppSpace.md),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   for (final day in days)
                     _Bar(
-                      day: narrowWeekday(day, locale),
+                      day: chartWeekday(day, locale),
                       value:
                           ((history[widget.store.dayKey(day)]?.length ?? 0) /
                                   dailyHabits.length)
@@ -202,43 +203,51 @@ class _Bar extends StatelessWidget {
   final bool active;
   const _Bar({required this.day, required this.value, this.active = false});
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Container(
-        width: 26,
-        height: 96,
-        alignment: Alignment.bottomCenter,
-        decoration: BoxDecoration(
-          color: AppColors.raised,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: value),
-          duration: Motion.of(context, Motion.slow),
-          curve: Motion.curve,
-          builder: (context, factor, bar) => FractionallySizedBox(
-            heightFactor: factor,
-            widthFactor: 1,
-            child: bar,
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      children: [
+        Container(
+          width: 26,
+          height: 96,
+          alignment: Alignment.bottomCenter,
+          decoration: BoxDecoration(
+            color: AppColors.raised,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: active ? AppColors.accent : AppColors.lavender,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: value),
+            duration: Motion.of(context, Motion.slow),
+            curve: Motion.curve,
+            builder: (context, factor, bar) => FractionallySizedBox(
+              heightFactor: factor,
+              widthFactor: 1,
+              child: bar,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: active ? AppColors.accent : AppColors.lavender,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: AppSpace.xs),
-      Text(
-        day,
-        style: TextStyle(
-          color: active ? AppColors.accent : AppColors.muted,
-          fontSize: 11,
-          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+        const SizedBox(height: AppSpace.xs),
+        // Each day gets an equal share of the row; a long label shrinks to
+        // fit its share instead of overflowing.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            day,
+            maxLines: 1,
+            style: TextStyle(
+              color: active ? AppColors.accent : AppColors.muted,
+              fontSize: 11,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -321,7 +330,7 @@ class _JournalEntryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (entry.note.isNotEmpty) Text(entry.note),
+                if (entry.note.isNotEmpty) UserText(entry.note),
                 if (entry.observations.isNotEmpty) ...[
                   if (entry.note.isNotEmpty)
                     const SizedBox(height: AppSpace.sm),
@@ -390,12 +399,26 @@ class _JournalEntryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpace.xxs),
-                Text(
-                  entry.note.isEmpty ? l10n.journalPhotoCheckIn : entry.note,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
+                if (entry.note.isEmpty)
+                  Text(
+                    l10n.journalPhotoCheckIn,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  )
+                else
+                  UserText(
+                    entry.note,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
                 if (entry.observations.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.xxs),
                   Text(

@@ -45,9 +45,6 @@ class _MainShellState extends State<MainShell> {
   /// Changes when all daily habits get completed; see [TodayPage].
   int celebrationToken = 0;
 
-  /// Day key of the last celebration, so it happens at most once a day.
-  String? celebratedDay;
-
   @override
   void initState() {
     super.initState();
@@ -75,12 +72,14 @@ class _MainShellState extends State<MainShell> {
     setState(() => checking ? done.add(id) : done.remove(id));
     final allDone = checking && dailyHabits.every((h) => done.contains(h.id));
     if (allDone) {
-      AppFeedback.success();
-      final today = store.dayKey();
-      if (celebratedDay != today) {
-        celebratedDay = today;
-        setState(() => celebrationToken++);
-      }
+      store.claimDailyCelebration().then((first) {
+        if (!first) {
+          AppFeedback.toggle(on: true);
+        } else if (mounted) {
+          AppFeedback.success();
+          setState(() => celebrationToken++);
+        }
+      });
     } else {
       AppFeedback.toggle(on: checking);
     }

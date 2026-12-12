@@ -643,9 +643,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get progressTopLine => 'الاستمرار أهم من الكمال';
 
   @override
-  String get progressTopSymbol => '↖';
-
-  @override
   String get progressTitle => 'تقدّمك';
 
   @override
@@ -799,6 +796,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSignInSubtitle => 'اختياري · وضع الضيف متاح دائمًا';
 
   @override
+  String get profileAccountsUnavailable => 'الحسابات غير متاحة بعد';
+
+  @override
   String get profileSignOutSubtitle => 'تبقى بيانات هذا الجهاز المحلية كما هي';
 
   @override
@@ -927,16 +927,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountShortPassword => 'استخدم كلمة مرور من 6 أحرف على الأقل.';
 
   @override
-  String get accountNotConfigured =>
-      'لم يتم إعداد Supabase. يمكنك الاستمرار في استخدام GlowUp على جهازك.';
-
-  @override
   String get accountConfirmEmail =>
       'تحقّق من بريدك الإلكتروني لتأكيد الحساب الجديد، ثم سجّل الدخول هنا.';
-
-  @override
-  String get accountLocalModeNote =>
-      'الوصول إلى الحساب غير متاح في الوضع المحلي. اضبط SUPABASE_URL و SUPABASE_PUBLISHABLE_KEY لتفعيله.';
 
   @override
   String get accountPleaseWait => 'يرجى الانتظار…';

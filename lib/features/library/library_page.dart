@@ -38,7 +38,7 @@ class _LibraryPageState extends State<LibraryPage> {
         AppSpace.pageBottom,
       ),
       children: staggered(context, [
-        TopLine(label: l10n.libraryTopLine, trailing: '✦'),
+        TopLine(label: l10n.libraryTopLine, icon: Icons.auto_awesome_outlined),
         const SizedBox(height: AppSpace.page),
         Text(l10n.libraryTitle, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.xs),

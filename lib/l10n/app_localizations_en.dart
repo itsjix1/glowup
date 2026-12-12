@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navToday => 'Today';
 
   @override
-  String get navCheckIn => 'Check-In';
+  String get navCheckIn => 'Check-in';
 
   @override
   String get navLibrary => 'Library';
@@ -634,9 +634,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressTopLine => 'CONSISTENCY OVER PERFECTION';
 
   @override
-  String get progressTopSymbol => '↗';
-
-  @override
   String get progressTitle => 'Your progress';
 
   @override
@@ -707,7 +704,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get journalEmptyBody =>
-      'Save a check-in from the Check-In tab. Photos and notes stay in this app on your device.';
+      'Save a check-in from the Check-in tab. Photos and notes stay in this app on your device.';
 
   @override
   String get journalObservationsTitle => 'Observations and next steps';
@@ -771,6 +768,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSignInSubtitle => 'Optional · guest mode stays available';
+
+  @override
+  String get profileAccountsUnavailable => 'Accounts are not available yet';
 
   @override
   String get profileSignOutSubtitle => 'Keep this device’s local data';
@@ -903,16 +903,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use a password with at least 6 characters.';
 
   @override
-  String get accountNotConfigured =>
-      'Supabase is not configured. You can keep using GlowUp locally.';
-
-  @override
   String get accountConfirmEmail =>
       'Check your email to confirm the new account, then sign in here.';
-
-  @override
-  String get accountLocalModeNote =>
-      'Account access is unavailable in local mode. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to enable it.';
 
   @override
   String get accountPleaseWait => 'Please wait…';

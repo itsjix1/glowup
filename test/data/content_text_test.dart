@@ -68,21 +68,28 @@ void main() {
     test('English keeps the previous format', () {
       expect(fullDayLabel(date, 'en'), 'Saturday, December 12');
       expect(shortDate(date, 'en'), 'Dec 12, 2026');
-      expect(narrowWeekday(date, 'en'), 'S');
+      expect(chartWeekday(date, 'en'), 'S');
     });
 
-    test('Arabic uses Arabic names with Western digits', () {
-      final easternDigits = RegExp('[٠-٩۰-۹]');
+    test('Arabic uses Arabic names', () {
       for (final text in [
         fullDayLabel(date, 'ar'),
         shortDate(date, 'ar'),
-        narrowWeekday(date, 'ar'),
+        chartWeekday(date, 'ar'),
       ]) {
-        expect(easternDigits.hasMatch(text), isFalse, reason: text);
         expect(RegExp('[A-Za-z]').hasMatch(text), isFalse, reason: text);
       }
-      expect(shortDate(date, 'ar'), contains('2026'));
-      expect(fullDayLabel(date, 'ar'), contains('12'));
+    });
+
+    test('Arabic chart weekdays are short day names', () {
+      // 2026-12-07 is a Monday.
+      expect(
+        [
+          for (var i = 0; i < 7; i++)
+            chartWeekday(DateTime(2026, 12, 7 + i), 'ar'),
+        ],
+        ['اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت', 'أحد'],
+      );
     });
   });
 

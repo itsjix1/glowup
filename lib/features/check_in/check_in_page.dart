@@ -254,7 +254,7 @@ class _CheckInPageState extends State<CheckInPage> {
         AppSpace.pageBottom,
       ),
       children: staggered(context, [
-        TopLine(label: l10n.checkInTopLine, trailing: '🔒'),
+        TopLine(label: l10n.checkInTopLine, icon: Icons.lock_outline),
         const SizedBox(height: AppSpace.page),
         Text(l10n.checkInTitle, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.xs),
@@ -301,10 +301,16 @@ class _CheckInPageState extends State<CheckInPage> {
         const SizedBox(height: AppSpace.md),
         SectionTitle(l10n.checkInNotesTitle),
         const SizedBox(height: AppSpace.sm),
-        TextField(
-          controller: noteController,
-          maxLines: 3,
-          decoration: InputDecoration(hintText: l10n.checkInNotesHint),
+        // The note's direction follows what is typed, not the interface
+        // language.
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: noteController,
+          builder: (context, value, _) => TextField(
+            controller: noteController,
+            maxLines: 3,
+            textDirection: contentDirection(value.text),
+            decoration: InputDecoration(hintText: l10n.checkInNotesHint),
+          ),
         ),
         const SizedBox(height: AppSpace.lg),
         PrimaryButton(

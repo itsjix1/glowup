@@ -3,14 +3,19 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glow_up/app/app_language.dart';
 import 'package:glow_up/core/storage/local_store.dart';
 import 'package:glow_up/data/habits.dart';
+import 'package:glow_up/features/profile/profile_page.dart';
 import 'package:glow_up/l10n/app_localizations.dart';
 import 'package:glow_up/main.dart';
 import 'package:glow_up/shared/l10n/content_text.dart';
+import 'package:glow_up/shared/utils/locale_text.dart';
+import 'package:glow_up/shared/widgets/choice_pill.dart';
+import 'package:glow_up/shared/widgets/user_text.dart';
 
 const _screen = Size(360, 690);
 const _textScale = 1.3;
@@ -130,7 +135,91 @@ Future<void> _openTab(WidgetTester tester, int index) async {
   expect(tester.takeException(), isNull);
 }
 
+const _bundledFamilies = {
+  'PlusJakartaSans',
+  'IBMPlexSansArabic',
+  'MaterialIcons',
+};
+final _bundledWeights = <FontWeight?>{
+  null,
+  FontWeight.w400,
+  FontWeight.w500,
+  FontWeight.w600,
+  FontWeight.w700,
+};
+
+/// Fails if any painted text asks for a font family or weight that is not
+/// bundled with the app, which would fall back to another font.
+void _expectBundledFonts(WidgetTester tester) {
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  )) {
+    void visit(InlineSpan span, TextStyle? inherited) {
+      final style = inherited == null
+          ? span.style
+          : inherited.merge(span.style);
+      final text = span.toPlainText();
+      expect(_bundledFamilies, contains(style?.fontFamily), reason: text);
+      if (style?.fontFamily != 'MaterialIcons') {
+        expect(_bundledWeights, contains(style?.fontWeight), reason: text);
+      }
+      if (span is TextSpan) {
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          visit(child, style);
+        }
+      }
+    }
+
+    visit(paragraph.text, null);
+  }
+}
+
+/// Fails if any text inside [scope] is cut off by a line limit.
+void _expectNoClippedText(WidgetTester tester, Finder scope) {
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(
+    find.descendant(of: scope, matching: find.byType(RichText)),
+  )) {
+    expect(
+      paragraph.didExceedMaxLines,
+      isFalse,
+      reason: paragraph.text.toPlainText(),
+    );
+  }
+}
+
 void main() {
+  test('content direction follows the text itself', () {
+    expect(contentDirection('Felt good today.'), TextDirection.ltr);
+    expect(contentDirection('شعرت براحة اليوم.'), TextDirection.rtl);
+    expect(contentDirection('  '), isNull);
+  });
+
+  testWidgets('a user note shows in its own direction inside the other '
+      'language', (tester) async {
+    for (final (ambient, note, expected) in [
+      (TextDirection.rtl, 'Felt good today.', TextDirection.ltr),
+      (TextDirection.ltr, 'شعرت براحة اليوم.', TextDirection.rtl),
+    ]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: ambient,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: 300, child: UserText(note)),
+          ),
+        ),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.byType(RichText),
+      );
+      expect(paragraph.textDirection, expected);
+      // The punctuation stays at the end of the sentence: the note starts
+      // on the side its own direction starts from.
+      final box = tester.getRect(find.byType(RichText));
+      expect(expected == TextDirection.ltr ? box.left : 300 - box.right, 0);
+    }
+  });
+
   for (final language in const ['en', 'ar']) {
     group('[$language] 360x690, text scale $_textScale', () {
       testWidgets('uses the expected direction', (tester) async {
@@ -150,10 +239,11 @@ void main() {
         await _scrollThrough(tester);
       });
 
-      testWidgets('Check-In page has no overflow', (tester) async {
+      testWidgets('Check-in page has no overflow', (tester) async {
         final l10n = await _pumpApp(tester, language);
         await _openTab(tester, 1);
-        expect(find.text(l10n.checkInTitle), findsOneWidget);
+        // The page title and the navigation label are both "Check-in".
+        expect(find.text(l10n.checkInTitle), findsWidgets);
         await _scrollThrough(tester);
       });
 
@@ -191,8 +281,9 @@ void main() {
         );
       });
 
-      testWidgets('Profile page, language sheet and account sheet have no '
-          'overflow', (tester) async {
+      testWidgets('Profile page and language sheet have no overflow', (
+        tester,
+      ) async {
         final l10n = await _pumpApp(tester, language);
         await _openTab(tester, 4);
         expect(find.text(l10n.profileTitle), findsOneWidget);
@@ -204,9 +295,38 @@ void main() {
           tester.element(find.text(l10n.profileLanguageSheetTitle)),
         ).pop();
         await tester.pumpAndSettle();
+      });
 
-        await _scrollAndTap(tester, find.byIcon(Icons.mail_outline).first);
-        expect(find.text(l10n.accountLocalModeNote), findsOneWidget);
+      testWidgets('without accounts configured the sign-in tile is disabled '
+          'and shows no developer text', (tester) async {
+        final l10n = await _pumpApp(tester, language);
+        await _openTab(tester, 4);
+        await _scrollAndTap(tester, find.text(l10n.profileAccountsUnavailable));
+        expect(find.byType(EmailAccountSheet), findsNothing);
+        final tile = tester.widget<ListTile>(
+          find.ancestor(
+            of: find.text(l10n.profileSignInEmail),
+            matching: find.byType(ListTile),
+          ),
+        );
+        expect(tile.enabled, isFalse);
+        expect(find.textContaining('SUPABASE'), findsNothing);
+        expect(find.textContaining('Supabase'), findsNothing);
+      });
+
+      testWidgets('sign-in sheet text is never cut off, also with the '
+          'keyboard open', (tester) async {
+        final l10n = await _pumpApp(tester, language);
+        await _openTab(tester, 4);
+        showModalBottomSheet<void>(
+          context: tester.element(find.text(l10n.profileTitle)),
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => const EmailAccountSheet(service: null),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.accountIntro), findsOneWidget);
+        _expectNoClippedText(tester, find.byType(EmailAccountSheet));
 
         // With the keyboard open the sheet still fits, and the focused
         // field is scrolled into view rather than covered.
@@ -218,6 +338,116 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(password.hitTestable(), findsOneWidget);
+        _expectNoClippedText(tester, find.byType(EmailAccountSheet));
+      });
+
+      testWidgets('the three plan durations fit on one row', (tester) async {
+        final l10n = await _pumpApp(tester, language);
+        await tester.scrollUntilVisible(
+          find.text(l10n.planDurationDays(30)),
+          200,
+          scrollable: _verticalList.hitTestable().first,
+        );
+        await tester.pumpAndSettle();
+        final pills = find.byType(ChoicePill);
+        final tops = {
+          for (final e in pills.evaluate())
+            tester.getTopLeft(find.byWidget(e.widget)).dy,
+        };
+        expect(pills, findsNWidgets(3));
+        expect(tops, hasLength(1));
+      });
+
+      testWidgets('every text uses a bundled font family and weight', (
+        tester,
+      ) async {
+        final l10n = await _pumpApp(tester, language);
+        Future<void> checkPage() async {
+          final state = tester.state<ScrollableState>(
+            _verticalList.hitTestable().first,
+          );
+          state.position.jumpTo(0);
+          await tester.pumpAndSettle();
+          while (true) {
+            _expectBundledFonts(tester);
+            if (state.position.pixels >= state.position.maxScrollExtent) {
+              break;
+            }
+            state.position.jumpTo(
+              math.min(
+                state.position.pixels + 300,
+                state.position.maxScrollExtent,
+              ),
+            );
+            await tester.pumpAndSettle();
+          }
+          state.position.jumpTo(0);
+          await tester.pumpAndSettle();
+        }
+
+        await checkPage();
+        for (var tab = 1; tab < 5; tab++) {
+          await _openTab(tester, tab);
+          await checkPage();
+        }
+        await _openTab(tester, 2);
+        await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
+        await tester.pumpAndSettle();
+        _expectBundledFonts(tester);
+        Navigator.of(tester.element(find.text(l10n.guideDone))).pop();
+        await tester.pumpAndSettle();
+        await _openTab(tester, 4);
+        await _scrollAndTap(tester, find.byIcon(Icons.translate));
+        _expectBundledFonts(tester);
+      });
+
+      testWidgets('notes take their direction from their own text', (
+        tester,
+      ) async {
+        await _pumpApp(tester, language);
+        await _openTab(tester, 3);
+        // The seeded English note reads left to right in both languages,
+        // including in the journal list and in the entry dialog.
+        const note = 'A fairly long note that should be truncated in the card.';
+        await tester.scrollUntilVisible(
+          find.text(note),
+          200,
+          scrollable: _verticalList.hitTestable().first,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Text>(find.text(note)).textDirection,
+          TextDirection.ltr,
+        );
+        await _scrollAndTap(tester, find.text(note));
+        expect(
+          tester.widget<Text>(find.text(note).last).textDirection,
+          TextDirection.ltr,
+        );
+        Navigator.of(tester.element(find.text(note).last)).pop();
+        await tester.pumpAndSettle();
+
+        // An Arabic note typed on the Check-in page is right to left even in
+        // the English interface, and an English one is left to right.
+        await _openTab(tester, 1);
+        final field = find.byType(TextField);
+        await tester.scrollUntilVisible(
+          field,
+          200,
+          scrollable: _verticalList.hitTestable().first,
+        );
+        await tester.enterText(field, 'شعرت براحة اليوم.');
+        await tester.pump();
+        expect(
+          tester.widget<TextField>(field).textDirection,
+          TextDirection.rtl,
+        );
+        await tester.enterText(field, 'Felt good today.');
+        await tester.pump();
+        expect(
+          tester.widget<TextField>(field).textDirection,
+          TextDirection.ltr,
+        );
       });
 
       testWidgets('Sounds switch is shown, toggles and is saved', (

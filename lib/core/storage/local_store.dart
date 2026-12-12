@@ -58,6 +58,7 @@ class LocalStore {
   static const _syncOwnerKey = 'sync_owner_user_id';
   static const _languageKey = 'app_language';
   static const _soundsKey = 'sounds_enabled';
+  static const _lastCelebrationKey = 'last_celebration_date';
 
   /// Values accepted by [saveLanguage]; anything else loads as 'system'.
   static const languageValues = <String>{'system', 'en', 'ar'};
@@ -218,6 +219,18 @@ class LocalStore {
 
   Future<void> saveSoundsEnabled(bool value) async =>
       (await SharedPreferences.getInstance()).setBool(_soundsKey, value);
+
+  /// Returns true only the first time it is called on a calendar day (the
+  /// day of [now], today by default) and records that day, so the "all daily
+  /// habits done" celebration happens once a day, also across restarts.
+  /// Local only.
+  Future<bool> claimDailyCelebration([DateTime? now]) async {
+    final prefs = await SharedPreferences.getInstance();
+    final day = dayKey(now);
+    if (prefs.getString(_lastCelebrationKey) == day) return false;
+    await prefs.setString(_lastCelebrationKey, day);
+    return true;
+  }
 
   Future<List<CheckInEntry>> loadEntries() async {
     final raw = (await SharedPreferences.getInstance()).getString(_entriesKey);

@@ -92,7 +92,10 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _openAccount() async {
     final l10n = AppLocalizations.of(context);
     final service = widget.syncService;
-    if (signedInEmail != null && service != null) {
+    // Without a configured account service there is nothing to open; the
+    // sign-in tile shows that accounts are not available.
+    if (service == null) return;
+    if (signedInEmail != null) {
       final signOut = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -127,7 +130,7 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _EmailAccountSheet(service: service),
+      builder: (_) => EmailAccountSheet(service: service),
     );
   }
 
@@ -178,6 +181,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     const accountTone = CardTone.lavender;
+    final accountsAvailable = widget.syncService != null;
     return ListView(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpace.page,
@@ -186,7 +190,7 @@ class _ProfilePageState extends State<ProfilePage> {
         AppSpace.pageBottom,
       ),
       children: staggered(context, [
-        TopLine(label: l10n.profileTopLine, trailing: '⚙'),
+        TopLine(label: l10n.profileTopLine, icon: Icons.settings_outlined),
         const SizedBox(height: AppSpace.page),
         Text(l10n.profileTitle, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.xs),
@@ -197,7 +201,7 @@ class _ProfilePageState extends State<ProfilePage> {
         const SizedBox(height: AppSpace.lg),
         AppCard(
           tone: accountTone,
-          onTap: _openAccount,
+          onTap: accountsAvailable ? _openAccount : null,
           child: Row(
             children: [
               const IconBadge(icon: Icons.person_outline, size: 52),
@@ -227,7 +231,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               // chevron_right mirrors automatically in right-to-left layouts.
-              const Icon(Icons.chevron_right),
+              if (accountsAvailable) const Icon(Icons.chevron_right),
             ],
           ),
         ),
@@ -237,9 +241,12 @@ class _ProfilePageState extends State<ProfilePage> {
           title: signedInEmail == null
               ? l10n.profileSignInEmail
               : l10n.profileSignOut,
-          subtitle: signedInEmail == null
+          subtitle: !accountsAvailable
+              ? l10n.profileAccountsUnavailable
+              : signedInEmail == null
               ? l10n.profileSignInSubtitle
               : l10n.profileSignOutSubtitle,
+          enabled: accountsAvailable,
           onTap: _openAccount,
         ),
         const SizedBox(height: AppSpace.sm),
@@ -352,14 +359,16 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-class _EmailAccountSheet extends StatefulWidget {
+/// Email sign-in and account creation, shown only when accounts are
+/// configured.
+class EmailAccountSheet extends StatefulWidget {
   final SupabaseSyncService? service;
-  const _EmailAccountSheet({required this.service});
+  const EmailAccountSheet({super.key, required this.service});
   @override
-  State<_EmailAccountSheet> createState() => _EmailAccountSheetState();
+  State<EmailAccountSheet> createState() => _EmailAccountSheetState();
 }
 
-class _EmailAccountSheetState extends State<_EmailAccountSheet> {
+class _EmailAccountSheetState extends State<EmailAccountSheet> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   bool creatingAccount = false;
@@ -393,10 +402,7 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
       return;
     }
     final service = widget.service;
-    if (service == null) {
-      _showMessage(l10n.accountNotConfigured);
-      return;
-    }
+    if (service == null) return;
     setState(() {
       submitting = true;
       message = null;
@@ -463,6 +469,7 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                 autofillHints: const [AutofillHints.email],
                 decoration: InputDecoration(
                   hintText: l10n.accountEmailHint,
+                  hintMaxLines: 2,
                   prefixIcon: const Icon(Icons.mail_outline),
                 ),
               ),
@@ -477,6 +484,7 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                 ],
                 decoration: InputDecoration(
                   hintText: l10n.accountPasswordHint,
+                  hintMaxLines: 2,
                   prefixIcon: const Icon(Icons.lock_outline),
                 ),
               ),
@@ -487,17 +495,6 @@ class _EmailAccountSheetState extends State<_EmailAccountSheet> {
                   style: TextStyle(
                     color: messageIsInfo ? AppColors.accent : AppColors.peach,
                     fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-              if (widget.service == null) ...[
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  l10n.accountLocalModeNote,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 11,
                     height: 1.4,
                   ),
                 ),
@@ -570,12 +567,16 @@ class _SettingsTile extends StatelessWidget {
 
   /// Shown instead of the chevron, for example a switch.
   final Widget? trailing;
+
+  /// A disabled tile is dimmed, has no chevron and cannot be tapped.
+  final bool enabled;
   const _SettingsTile({
     required this.icon,
     required this.title,
     required this.subtitle,
     this.onTap,
     this.trailing,
+    this.enabled = true,
   });
   @override
   Widget build(BuildContext context) => Material(
@@ -585,17 +586,25 @@ class _SettingsTile extends StatelessWidget {
     ),
     clipBehavior: Clip.antiAlias,
     child: ListTile(
-      onTap: onTap,
+      enabled: enabled,
+      onTap: enabled ? onTap : null,
       contentPadding: const EdgeInsetsDirectional.fromSTEB(
         AppSpace.sm,
         AppSpace.xxs,
         AppSpace.md,
         AppSpace.xxs,
       ),
-      leading: IconBadge(icon: icon, size: 40),
+      leading: Opacity(
+        opacity: enabled ? 1 : .55,
+        child: IconBadge(icon: icon, size: 40),
+      ),
       title: Text(
         title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: enabled ? AppColors.text : AppColors.muted,
+        ),
       ),
       subtitle: Text(
         subtitle,
@@ -604,7 +613,13 @@ class _SettingsTile extends StatelessWidget {
       // chevron_right mirrors automatically in right-to-left layouts.
       trailing:
           trailing ??
-          const Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
+          (enabled
+              ? const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.muted,
+                  size: 20,
+                )
+              : null),
     ),
   );
 }

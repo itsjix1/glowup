@@ -114,7 +114,7 @@ abstract class AppLocalizations {
   /// No description provided for @navCheckIn.
   ///
   /// In en, this message translates to:
-  /// **'Check-In'**
+  /// **'Check-in'**
   String get navCheckIn;
 
   /// No description provided for @navLibrary.
@@ -1155,12 +1155,6 @@ abstract class AppLocalizations {
   /// **'CONSISTENCY OVER PERFECTION'**
   String get progressTopLine;
 
-  /// No description provided for @progressTopSymbol.
-  ///
-  /// In en, this message translates to:
-  /// **'↗'**
-  String get progressTopSymbol;
-
   /// No description provided for @progressTitle.
   ///
   /// In en, this message translates to:
@@ -1248,7 +1242,7 @@ abstract class AppLocalizations {
   /// No description provided for @journalEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Save a check-in from the Check-In tab. Photos and notes stay in this app on your device.'**
+  /// **'Save a check-in from the Check-in tab. Photos and notes stay in this app on your device.'**
   String get journalEmptyBody;
 
   /// No description provided for @journalObservationsTitle.
@@ -1358,6 +1352,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional · guest mode stays available'**
   String get profileSignInSubtitle;
+
+  /// No description provided for @profileAccountsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts are not available yet'**
+  String get profileAccountsUnavailable;
 
   /// No description provided for @profileSignOutSubtitle.
   ///
@@ -1593,23 +1593,11 @@ abstract class AppLocalizations {
   /// **'Use a password with at least 6 characters.'**
   String get accountShortPassword;
 
-  /// No description provided for @accountNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Supabase is not configured. You can keep using GlowUp locally.'**
-  String get accountNotConfigured;
-
   /// No description provided for @accountConfirmEmail.
   ///
   /// In en, this message translates to:
   /// **'Check your email to confirm the new account, then sign in here.'**
   String get accountConfirmEmail;
-
-  /// No description provided for @accountLocalModeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Account access is unavailable in local mode. Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to enable it.'**
-  String get accountLocalModeNote;
 
   /// No description provided for @accountPleaseWait.
   ///
